@@ -1,0 +1,48 @@
+{
+  "name": "simagang",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "db:migrate": "node backend/db/migrate.mjs",
+    "db:seed": "node backend/db/seed.mjs",
+    "db:reset": "node backend/db/migrate.mjs && node backend/db/seed.mjs",
+    "db:start": "D:\\laragon\\bin\\postgresql\\pgsql\\bin\\pg_ctl.exe -D D:\\laragon\\data\\postgresql -l D:\\laragon\\data\\postgresql\\logfile start",
+    "db:stop": "D:\\laragon\\bin\\postgresql\\pgsql\\bin\\pg_ctl.exe -D D:\\laragon\\data\\postgresql stop",
+    "test:api": "node backend/tests/api.test.mjs"
+  },
+  "dependencies": {
+    "bcryptjs": "^3.0.3",
+    "dotenv": "^18.0.10",
+    "jsonwebtoken": "^9.0.3",
+    "lucide-react": "^0.447.0",
+    "next": "^16.4.6",
+    "nodemailer": "^10.6.1",
+    "pdfjs-dist": "^6.5.438",
+    "pdfkit": "^0.21.0",
+    "pg": "^8.23.1",
+    "qrcode": "^1.5.4",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/jsonwebtoken": "^9.0.10",
+    "@types/node": "^20",
+    "@types/nodemailer": "^8.0.2",
+    "@types/pdfkit": "^0.17.7",
+    "@types/pg": "^8.23.1",
+    "@types/qrcode": "^1.5.6",
+    "@types/react": "^18",
+    "@types/react-dom": "^18",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.47",
+    "tailwindcss": "^3.4.13",
+    "tsx": "^4.23.15",
+    "typescript": "^5"
+  }
+}

@@ -1,0 +1,27 @@
+# Dependencies & build output
+node_modules/
+.next/
+out/
+next-env.d.ts
+tsconfig.tsbuildinfo
+
+# Environment & secrets
+.env
+.env.local
+.env.*.local
+
+# Runtime uploaded storage (keep directory placeholder)
+backend/storage/*
+!backend/storage/.gitkeep
+
+# Local reference documents, raw assets & temporary UI draft
+/*.pdf
+/logo
+/Gemini-4-Neon.md
+/app/draft-ui/
+
+# Logs & OS files
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db

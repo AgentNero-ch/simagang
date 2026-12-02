@@ -1,0 +1,36 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html { scroll-behavior: smooth; }
+
+@layer base {
+  body { @apply bg-white text-ink antialiased; }
+  h1, h2 {
+    font-family: var(--font-newsreader), Georgia, "Times New Roman", serif;
+    letter-spacing: -0.015em;
+  }
+  a[href],
+  button:not(:disabled),
+  select:not(:disabled),
+  summary,
+  label[for] {
+    cursor: pointer;
+  }
+  button:disabled,
+  select:disabled {
+    cursor: not-allowed;
+  }
+  :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #315780;
+    outline-offset: 2px;
+  }
+  .shell-dark :is(a, button, input, select, textarea, [tabindex]):focus-visible {
+    outline: 2px solid #dce8f4;
+    outline-offset: 2px;
+  }
+}
+
+.font-editorial {
+  font-family: var(--font-newsreader), Georgia, "Times New Roman", serif;
+}
