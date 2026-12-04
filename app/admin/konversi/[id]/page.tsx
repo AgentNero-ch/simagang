@@ -231,7 +231,12 @@ export default function DetailKonversi() {
           {k.nama}
         </p>
         <p className="text-xs text-[#718096]">
-          {k.npm}
+          {k.npm} · Kelas {k.kelas}
+        </p>
+        <p className="mt-1.5 text-xs font-semibold text-[#315780]">
+          {k.nama_mitra}
+          {k.jenis_perusahaan ? ` · ${k.jenis_perusahaan}` : ""}
+          {k.posisi ? ` · ${k.posisi}` : ""}
         </p>
       </Panel>
 

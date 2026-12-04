@@ -151,7 +151,7 @@ export function LoginView() {
         <div className="w-full max-w-lg space-y-4">
           <div className="rounded-3xl border border-white/25 bg-white/[0.07] p-9">
             <div className="flex items-center gap-4">
-              <GunadarmaEmblem onDark size={56} className="h-14 w-14 rounded-2xl p-1.5 shadow-md" />
+              <GunadarmaEmblem size={56} className="h-14 w-14" />
               <div>
                 <p className="text-xs font-medium text-white/75">Portal Magang Universitas Gunadarma</p>
                 <h1 className="font-editorial mt-1 text-4xl font-semibold leading-tight">SiMagang.</h1>

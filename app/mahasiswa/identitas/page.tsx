@@ -36,7 +36,10 @@ export default function Registrasi() {
   const npmValid = /^(101|111)\d{5}$/.test(npm);
   const emailTrim = email.trim().toLowerCase();
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim);
-  const valid = nama.trim().length > 0 && npmValid && emailValid;
+  const kelasNorm = kelas.trim().toUpperCase();
+  const kelasValid = /^[34][A-Z]{2}\d{2}$/.test(kelasNorm);
+  const kelasTingkatRendah = /^[12]/.test(kelasNorm);
+  const valid = nama.trim().length > 0 && npmValid && emailValid && kelasValid;
 
   const simpan = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -53,6 +56,14 @@ export default function Registrasi() {
       setErr("Masukkan alamat email aktif yang valid.");
       return;
     }
+    if (!kelasValid) {
+      setErr(
+        kelasTingkatRendah
+          ? "Mahasiswa tingkat 1 dan 2 belum dapat masuk ke sistem maupun mengajukan magang. Layanan hanya untuk tingkat 3 dan 4 (contoh: 3KA01, 4KA01)."
+          : "Kelas wajib diisi dengan format tingkat 3 atau 4 (contoh: 3KA01, 4KA01)."
+      );
+      return;
+    }
     setErr("");
     setSaving(true);
     try {
@@ -60,7 +71,7 @@ export default function Registrasi() {
         nama: nama.trim(),
         npm,
         email: emailTrim,
-        kelas: kelas.trim() || undefined,
+        kelas: kelasNorm,
       });
       router.replace("/mahasiswa");
     } catch (error) {
@@ -137,13 +148,26 @@ export default function Registrasi() {
                 </p>
               )}
             </div>
-            <TextField
-              label="Kelas (opsional)"
-              value={kelas}
-              onChange={(v) => setKelas(v.slice(0, 10))}
-              placeholder="Contoh: 4KA01"
-              hint="Dapat disesuaikan kembali saat pengajuan konversi."
-            />
+            <div>
+              <TextField
+                label="Kelas"
+                required
+                value={kelas}
+                onChange={(v) => {
+                  setKelas(v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6));
+                  setErr("");
+                }}
+                placeholder="Contoh: 3KA01 atau 4KA01"
+                hint="Hanya mahasiswa tingkat 3 dan 4 (contoh: 3KA01, 4KA01) yang dapat mengakses SiMagang."
+              />
+              {kelasNorm.length > 0 && !kelasValid && (
+                <p className="mt-1.5 text-[11px] font-semibold text-red-600">
+                  {kelasTingkatRendah
+                    ? "Mahasiswa di bawah tingkat 3 belum dapat masuk ke sistem maupun mengajukan magang."
+                    : "Format kelas harus tingkat 3 atau 4 (contoh: 3KA01, 4KA01)."}
+                </p>
+              )}
+            </div>
             {err && <p className="text-xs font-semibold text-red-600">{err}</p>}
           </div>
           <div className="mt-6 border-t border-[#E4EAF1] pt-5">

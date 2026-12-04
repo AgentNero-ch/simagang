@@ -1,5 +1,12 @@
 import zlib from "node:zlib";
 import { AppError } from "../middleware/errors";
+import {
+  isKelasTingkatEligible,
+  KELAS_ERROR_MSG,
+  normalizeKelas,
+  SEMESTER_ELIGIBLE_MAX,
+  SEMESTER_ELIGIBLE_MIN,
+} from "../config/constants";
 
 export type KrsMatkulItem = {
   kode: string;
@@ -326,6 +333,55 @@ export function validateKrsOwnership(parsed: ParsedKrs, expectedNpm: string | nu
     throw new AppError(
       400,
       `NPM pada KRS (${parsed.npm}) tidak sesuai dengan NPM akun Anda (${expectedNpm}). Wajib mengunggah KRS milik Anda sendiri.`
+    );
+  }
+}
+
+export function validateKrsMatchesAcademic(
+  parsed: ParsedKrs,
+  expected: { kelas?: string | null; semester?: number | null }
+) {
+  const krsKelas = normalizeKelas(parsed.kelas);
+  const expectedKelas = normalizeKelas(expected.kelas);
+
+  if (!krsKelas) {
+    throw new AppError(
+      400,
+      "Informasi kelas tidak ditemukan pada file PDF KRS. Pastikan mengunggah PDF KRS asli dari Studentsite Gunadarma."
+    );
+  }
+  if (!isKelasTingkatEligible(krsKelas)) {
+    throw new AppError(
+      400,
+      `Kelas pada KRS (${krsKelas}) bukan tingkat 3 atau 4. ${KELAS_ERROR_MSG}`
+    );
+  }
+  if (expectedKelas && krsKelas !== expectedKelas) {
+    throw new AppError(
+      400,
+      `Kelas pada KRS (${krsKelas}) tidak sesuai dengan kelas yang Anda input (${expectedKelas}). Harap sesuaikan kelas atau unggah KRS yang benar.`
+    );
+  }
+
+  if (parsed.semester == null) {
+    throw new AppError(
+      400,
+      "Informasi semester tidak ditemukan pada file PDF KRS. Pastikan mengunggah PDF KRS asli dari Studentsite Gunadarma."
+    );
+  }
+  if (
+    parsed.semester < SEMESTER_ELIGIBLE_MIN ||
+    parsed.semester > SEMESTER_ELIGIBLE_MAX
+  ) {
+    throw new AppError(
+      400,
+      `Semester pada KRS (Semester ${parsed.semester}) tidak memenuhi syarat. Pengajuan konversi hanya untuk semester ${SEMESTER_ELIGIBLE_MIN} sampai ${SEMESTER_ELIGIBLE_MAX}.`
+    );
+  }
+  if (expected.semester != null && parsed.semester !== expected.semester) {
+    throw new AppError(
+      400,
+      `Semester pada KRS (Semester ${parsed.semester}) tidak sesuai dengan semester yang Anda input (Semester ${expected.semester}). Harap sesuaikan data semester atau unggah KRS semester berjalan yang sesuai.`
     );
   }
 }

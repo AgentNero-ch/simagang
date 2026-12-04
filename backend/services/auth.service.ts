@@ -9,6 +9,7 @@ import {
   toFrontendRole,
 } from "../middleware/auth";
 import { loginSchema } from "../validators/schemas";
+import { isKelasTingkatEligible, KELAS_ERROR_MSG } from "../config/constants";
 
 export async function loginUser(rawInput: unknown) {
   const { identifier, password } = loginSchema.parse(rawInput);
@@ -103,6 +104,14 @@ export async function loginUser(rawInput: unknown) {
   if (!user.is_aktif) {
     throw new AppError(403, "Akun dinonaktifkan. Hubungi admin.");
   }
+  if (
+    user.role === "mahasiswa" &&
+    user.id_mahasiswa &&
+    user.kelas &&
+    !isKelasTingkatEligible(user.kelas)
+  ) {
+    throw new AppError(403, KELAS_ERROR_MSG);
+  }
   await query(`UPDATE users SET terakhir_login = NOW() WHERE id_user = $1`, [
     user.id_user,
   ]);
@@ -154,8 +163,9 @@ export async function loginWithGoogle(profile: { email: string; name?: string })
     is_aktif: boolean;
     id_mahasiswa: number | null;
     npm: string | null;
+    kelas: string | null;
   }>(
-    `SELECT u.id_user, u.role, u.is_aktif, m.id_mahasiswa, m.npm
+    `SELECT u.id_user, u.role, u.is_aktif, m.id_mahasiswa, m.npm, m.kelas
      FROM users u
      LEFT JOIN mahasiswa m ON m.id_user = u.id_user
      WHERE LOWER(u.email) = $1
@@ -167,6 +177,14 @@ export async function loginWithGoogle(profile: { email: string; name?: string })
   if (user) {
     if (!user.is_aktif) {
       throw new AppError(403, "Akun dinonaktifkan. Hubungi admin.");
+    }
+    if (
+      user.role === "mahasiswa" &&
+      user.id_mahasiswa &&
+      user.kelas &&
+      !isKelasTingkatEligible(user.kelas)
+    ) {
+      throw new AppError(403, KELAS_ERROR_MSG);
     }
     await query(`UPDATE users SET terakhir_login = NOW() WHERE id_user = $1`, [
       user.id_user,

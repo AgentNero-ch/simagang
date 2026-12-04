@@ -101,8 +101,9 @@ export default function DetailSurat() {
         <div className="grid gap-x-6 gap-y-4 pt-3 sm:grid-cols-2">
           <Field label="Subjek penerima / ditujukan kepada" value={s.subjek_penerima} readOnly />
           <Field label="Nama perusahaan" value={s.perusahaan} readOnly />
-          <Field label="Alamat perusahaan" value={s.alamat_perusahaan} readOnly />
+          <Field label="Jenis perusahaan" value={s.jenis_perusahaan || "-"} readOnly />
           <Field label="Durasi magang" value={s.durasi} readOnly />
+          <Field className="sm:col-span-2" label="Alamat perusahaan" value={s.alamat_perusahaan} readOnly />
           <Field className="sm:col-span-2" label="Posisi magang" value={s.posisi_magang} readOnly />
           <Field className="sm:col-span-2" label="Email mahasiswa" value={s.email_mahasiswa} readOnly hint="Salinan surat digital akan dikirimkan ke email ini." />
         </div>

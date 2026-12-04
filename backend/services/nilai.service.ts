@@ -3,6 +3,7 @@ import {
   fmtDateID,
   fmtSizeKb,
   hitungPredikat,
+  JENIS_PERUSAHAAN_OPTIONS,
   MAX_FILE_BYTES_5MB,
 } from "../config/constants";
 import { AppError } from "../middleware/errors";
@@ -25,11 +26,12 @@ export async function getNilaiForMahasiswa(user: SessionUser) {
   const konvRes = await query<{
     id_konversi: number;
     nama_mitra: string;
+    jenis_perusahaan: string | null;
     posisi_magang: string;
     durasi_program: string;
     dosen_nama: string | null;
   }>(
-    `SELECT pk.id_konversi, pk.nama_mitra, pk.posisi_magang, pk.durasi_program,
+    `SELECT pk.id_konversi, pk.nama_mitra, pk.jenis_perusahaan, pk.posisi_magang, pk.durasi_program,
             du.nama_lengkap AS dosen_nama
      FROM pengajuan_konversi pk
      LEFT JOIN penugasan_dosen pd ON pd.id_konversi = pk.id_konversi
@@ -61,6 +63,7 @@ export async function getNilaiForMahasiswa(user: SessionUser) {
       id_konversi: konv.id_konversi,
       dosen: konv.dosen_nama ?? "-",
       defaultMitra: konv.nama_mitra,
+      defaultJenisPerusahaan: konv.jenis_perusahaan ?? "",
       defaultPosisi: konv.posisi_magang,
       defaultPeriode: konv.durasi_program,
       status: "belum",
@@ -101,6 +104,7 @@ export async function getNilaiForMahasiswa(user: SessionUser) {
       id_nilai_akhir: Number(na.id_nilai_akhir),
       id_konversi: Number(na.id_konversi),
       nama_perusahaan: String(na.nama_perusahaan),
+      jenis_perusahaan: String(na.jenis_perusahaan ?? konv.jenis_perusahaan ?? ""),
       nama_pembimbing_mitra: String(na.nama_pembimbing_mitra),
       posisi_divisi: String(na.posisi_divisi),
       periode_pelaksanaan: String(na.periode_pelaksanaan),
@@ -124,11 +128,13 @@ export async function getNilaiForMahasiswa(user: SessionUser) {
 
 export async function listNilaiForAdmin() {
   const { rows } = await query(
-    `SELECT pk.id_konversi, u.nama_lengkap, m.npm,
+    `SELECT pk.id_konversi, pk.nama_mitra, pk.jenis_perusahaan AS konv_jenis_perusahaan,
+            u.nama_lengkap, m.npm,
             COALESCE(du.nama_lengkap, '-') AS dosen_nama,
             na.id_nilai_akhir, na.nilai_akhir, na.nilai_koreksi, na.predikat,
             na.status AS nilai_status, na.tgl_pengajuan, na.catatan_admin,
-            na.nama_perusahaan, na.nama_pembimbing_mitra, na.posisi_divisi, na.periode_pelaksanaan
+            na.nama_perusahaan, na.jenis_perusahaan AS nilai_jenis_perusahaan,
+            na.nama_pembimbing_mitra, na.posisi_divisi, na.periode_pelaksanaan
      FROM pengajuan_konversi pk
      JOIN mahasiswa m ON m.id_mahasiswa = pk.id_mahasiswa
      JOIN users u ON u.id_user = m.id_user
@@ -157,6 +163,8 @@ export async function listNilaiForAdmin() {
       nama: String(r.nama_lengkap),
       npm: String(r.npm),
       dosen: String(r.dosen_nama),
+      nama_perusahaan: String(r.nama_perusahaan ?? r.nama_mitra ?? ""),
+      jenis_perusahaan: String(r.nilai_jenis_perusahaan ?? r.konv_jenis_perusahaan ?? ""),
       nilai: hasSubmitted ? displayedScore : "-",
       nilai_asli: r.nilai_akhir !== null ? Number(r.nilai_akhir) : null,
       nilai_koreksi: r.nilai_koreksi !== null ? Number(r.nilai_koreksi) : null,
@@ -172,7 +180,8 @@ export async function listNilaiForAdmin() {
 
 export async function getNilaiDetail(user: SessionUser, idNilai: number) {
   const { rows } = await query(
-    `SELECT na.*, pk.id_mahasiswa, u.nama_lengkap, m.npm,
+    `SELECT na.*, pk.id_mahasiswa, pk.jenis_perusahaan AS konv_jenis_perusahaan,
+            u.nama_lengkap, m.npm,
             COALESCE(du.nama_lengkap, '-') AS dosen_nama
      FROM nilai_akhir na
      JOIN pengajuan_konversi pk ON pk.id_konversi = na.id_konversi
@@ -210,6 +219,7 @@ export async function getNilaiDetail(user: SessionUser, idNilai: number) {
     npm: String(r.npm),
     dosen: String(r.dosen_nama),
     nama_perusahaan: String(r.nama_perusahaan),
+    jenis_perusahaan: String(r.jenis_perusahaan ?? r.konv_jenis_perusahaan ?? ""),
     nama_pembimbing_mitra: String(r.nama_pembimbing_mitra),
     posisi_divisi: String(r.posisi_divisi),
     periode_pelaksanaan: String(r.periode_pelaksanaan),
@@ -236,6 +246,7 @@ export async function saveOrSubmitNilai(
   user: SessionUser,
   params: {
     nama_perusahaan: string;
+    jenis_perusahaan?: string;
     nama_pembimbing_mitra: string;
     posisi_divisi: string;
     periode_pelaksanaan: string;
@@ -249,8 +260,8 @@ export async function saveOrSubmitNilai(
     throw new AppError(400, "Lengkapi identitas mahasiswa terlebih dahulu.");
   }
 
-  const konvRes = await query<{ id_konversi: number }>(
-    `SELECT id_konversi FROM pengajuan_konversi
+  const konvRes = await query<{ id_konversi: number; jenis_perusahaan: string | null }>(
+    `SELECT id_konversi, jenis_perusahaan FROM pengajuan_konversi
      WHERE id_mahasiswa = $1 AND status = 'dikonversi'
      ORDER BY tgl_pengajuan DESC LIMIT 1`,
     [user.id_mahasiswa]
@@ -259,6 +270,20 @@ export async function saveOrSubmitNilai(
     throw new AppError(400, "Pengajuan konversi belum disetujui.");
   }
   const idKonversi = konvRes.rows[0].id_konversi;
+  const resolvedJenis = (
+    params.jenis_perusahaan?.trim() ||
+    konvRes.rows[0].jenis_perusahaan ||
+    ""
+  ).trim();
+  if (
+    !resolvedJenis ||
+    !(JENIS_PERUSAHAAN_OPTIONS as readonly string[]).includes(resolvedJenis)
+  ) {
+    throw new AppError(
+      400,
+      "Pilih jenis perusahaan yang diterima kampus (Kementerian, BUMN, Magenta, atau Perusahaan Tbk)."
+    );
+  }
 
   if (Number.isNaN(params.nilai_akhir) || params.nilai_akhir < 0 || params.nilai_akhir > 100) {
     throw new AppError(400, "Nilai akhir harus berada di antara 0 sampai 100.");
@@ -299,11 +324,12 @@ export async function saveOrSubmitNilai(
     const tglPengajuan = params.action === "submit" ? new Date() : null;
     const up = await client.query<{ id_nilai_akhir: number }>(
       `INSERT INTO nilai_akhir
-       (id_konversi, nama_perusahaan, nama_pembimbing_mitra, posisi_divisi, periode_pelaksanaan,
+       (id_konversi, nama_perusahaan, jenis_perusahaan, nama_pembimbing_mitra, posisi_divisi, periode_pelaksanaan,
         nilai_akhir, predikat, catatan_evaluasi, status, tgl_pengajuan)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10)
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)
        ON CONFLICT (id_konversi) DO UPDATE
        SET nama_perusahaan = EXCLUDED.nama_perusahaan,
+           jenis_perusahaan = EXCLUDED.jenis_perusahaan,
            nama_pembimbing_mitra = EXCLUDED.nama_pembimbing_mitra,
            posisi_divisi = EXCLUDED.posisi_divisi,
            periode_pelaksanaan = EXCLUDED.periode_pelaksanaan,
@@ -318,6 +344,7 @@ export async function saveOrSubmitNilai(
       [
         idKonversi,
         params.nama_perusahaan.trim(),
+        resolvedJenis,
         params.nama_pembimbing_mitra.trim(),
         params.posisi_divisi.trim(),
         params.periode_pelaksanaan.trim(),

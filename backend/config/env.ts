@@ -21,6 +21,7 @@ export const env = {
   smtpFrom:
     process.env.SMTP_FROM ??
     '"SiMagang Prodi SI Gunadarma" <no-reply@simagang.gunadarma.ac.id>',
+  emailLogoUrl: process.env.EMAIL_LOGO_URL ?? "",
   googleClientId: process.env.GOOGLE_CLIENT_ID ?? "",
   googleClientSecret: process.env.GOOGLE_CLIENT_SECRET ?? "",
   googleRedirectUri: process.env.GOOGLE_REDIRECT_URI ?? "",

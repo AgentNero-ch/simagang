@@ -2,38 +2,20 @@ import Link from "next/link";
 
 export function GunadarmaEmblem({
   size = 40,
-  onDark = false,
+  onDark: _onDark = false,
   className = "",
 }: {
   size?: number;
   onDark?: boolean;
   className?: string;
 }) {
-  if (onDark) {
-    const radius = /\brounded-/.test(className) ? "" : "rounded-xl";
-    const pad = /\bp(?:-|\[|[xytrbl]-)/.test(className) ? "" : "p-1";
-    return (
-      <span
-        className={`inline-flex shrink-0 items-center justify-center bg-white/95 shadow-sm ring-1 ring-white/25 ${radius} ${pad} ${className}`.replace(/\s+/g, " ").trim()}
-      >
-        <img
-          src="/logo-gunadarma.png"
-          alt="Logo Universitas Gunadarma"
-          width={size}
-          height={size}
-          className="h-full w-full select-none object-contain"
-        />
-      </span>
-    );
-  }
-
   return (
     <img
       src="/logo-gunadarma.png"
       alt="Logo Universitas Gunadarma"
       width={size}
       height={size}
-      className={`shrink-0 select-none object-contain drop-shadow-[0_1px_2px_rgba(38,59,91,0.12)] ${className}`.trim()}
+      className={`shrink-0 select-none object-contain ${className}`.trim()}
     />
   );
 }

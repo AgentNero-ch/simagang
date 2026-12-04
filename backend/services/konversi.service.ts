@@ -1,5 +1,12 @@
 import { query, withTransaction } from "../db/pool";
-import { fmtDateID, MATKUL_LIST, MAX_FILE_BYTES_10MB, MAX_FILE_BYTES_5MB } from "../config/constants";
+import {
+  fmtDateID,
+  isKelasTingkatEligible,
+  KELAS_ERROR_MSG,
+  MATKUL_LIST,
+  MAX_FILE_BYTES_10MB,
+  MAX_FILE_BYTES_5MB,
+} from "../config/constants";
 import { AppError } from "../middleware/errors";
 import { SessionUser } from "../middleware/auth";
 import { konversiCreateSchema, akademikVerifikasiSchema } from "../validators/schemas";
@@ -7,7 +14,12 @@ import { evaluateAcademicEligibility, getDataAkademik, SyaratDetail, verifyDataA
 import { getActivePeriode, PeriodeInfo } from "./periode.service";
 import { readStoredFile, saveUploadedFile } from "./storage.service";
 import { generateFormulirKonversiPdf, generateSuratKonversiPdf } from "./pdf.service";
-import { KrsMatkulItem, parseKrsPdfBuffer, validateKrsOwnership } from "./krs.service";
+import {
+  KrsMatkulItem,
+  parseKrsPdfBuffer,
+  validateKrsMatchesAcademic,
+  validateKrsOwnership,
+} from "./krs.service";
 import { getStudentContact, sendNotificationEmail } from "./email.service";
 
 const STATUS_LABEL: Record<string, string> = {
@@ -203,14 +215,18 @@ function buildKonversiAkademik(r: Record<string, unknown>) {
   };
 }
 
-export async function listKonversi(user: SessionUser, statusFilter?: string) {
+export async function listKonversi(
+  user: SessionUser,
+  statusFilter?: string,
+  jenisPerusahaanFilter?: string
+) {
   const params: unknown[] = [];
   const cond: string[] = [];
 
   if (user.role === "mahasiswa") {
     if (!user.id_mahasiswa) {
       const activePeriode = await getActivePeriode();
-      return { items: [], syarat: null, periode: activePeriode, gate: null };
+      return { items: [], syarat: null, periode: activePeriode, gate: null, approvedSurat: [] };
     }
     params.push(user.id_mahasiswa);
     cond.push(`pk.id_mahasiswa = $${params.length}`);
@@ -218,6 +234,10 @@ export async function listKonversi(user: SessionUser, statusFilter?: string) {
   if (statusFilter && statusFilter.toLowerCase() !== "semua") {
     params.push(statusFilter.toLowerCase());
     cond.push(`pk.status = $${params.length}`);
+  }
+  if (jenisPerusahaanFilter && jenisPerusahaanFilter.toLowerCase() !== "semua") {
+    params.push(jenisPerusahaanFilter.trim());
+    cond.push(`LOWER(COALESCE(pk.jenis_perusahaan, '')) = LOWER($${params.length})`);
   }
 
   const where = cond.length > 0 ? `WHERE ${cond.join(" AND ")}` : "";
@@ -276,6 +296,7 @@ export async function listKonversi(user: SessionUser, statusFilter?: string) {
       npm: String(r.npm),
       kelas: String(r.kelas ?? "-"),
       nama_mitra: String(r.nama_mitra),
+      jenis_perusahaan: r.jenis_perusahaan ? String(r.jenis_perusahaan) : "",
       posisi: String(r.posisi_magang),
       posisi_magang: String(r.posisi_magang),
       durasi_program: String(r.durasi_program ?? ""),
@@ -307,10 +328,39 @@ export async function listKonversi(user: SessionUser, statusFilter?: string) {
   });
 
   if (user.role === "mahasiswa" && user.id_mahasiswa) {
-    const { activePeriode, syarat, gate } = await evaluateKonversiGate(user.id_mahasiswa);
-    return { items, syarat, periode: activePeriode, gate };
+    const [{ activePeriode, syarat, gate }, suratRes] = await Promise.all([
+      evaluateKonversiGate(user.id_mahasiswa),
+      query<{
+        id_pengajuan_surat: number;
+        nama_perusahaan: string;
+        jenis_perusahaan: string | null;
+        alamat_perusahaan: string;
+        posisi_magang: string;
+        durasi_magang: number;
+      }>(
+        `SELECT id_pengajuan_surat, nama_perusahaan, jenis_perusahaan, alamat_perusahaan, posisi_magang, durasi_magang
+         FROM pengajuan_surat
+         WHERE id_mahasiswa = $1 AND status = 'disetujui'
+         ORDER BY tgl_terbit DESC NULLS LAST, id_pengajuan_surat DESC`,
+        [user.id_mahasiswa]
+      ),
+    ]);
+    return {
+      items,
+      syarat,
+      periode: activePeriode,
+      gate,
+      approvedSurat: suratRes.rows.map((s) => ({
+        id_pengajuan_surat: Number(s.id_pengajuan_surat),
+        nama_perusahaan: String(s.nama_perusahaan),
+        jenis_perusahaan: s.jenis_perusahaan ? String(s.jenis_perusahaan) : "",
+        alamat_perusahaan: String(s.alamat_perusahaan),
+        posisi_magang: String(s.posisi_magang),
+        durasi_magang: Number(s.durasi_magang),
+      })),
+    };
   }
-  return { items, syarat: null, periode: null, gate: null };
+  return { items, syarat: null, periode: null, gate: null, approvedSurat: [] };
 }
 
 export type KonversiRow = {
@@ -318,6 +368,7 @@ export type KonversiRow = {
   id_mahasiswa: number;
   id_periode: number;
   nama_mitra: string;
+  jenis_perusahaan: string | null;
   website_mitra: string | null;
   kategori_sektor_bisnis: string;
   ukuran_organisasi: string | null;
@@ -450,8 +501,11 @@ export async function createKonversi(
   if (!user.id_mahasiswa) {
     throw new AppError(400, "Lengkapi identitas mahasiswa terlebih dahulu.");
   }
+  if (!isKelasTingkatEligible(user.kelas)) {
+    throw new AppError(403, KELAS_ERROR_MSG);
+  }
 
-  const { activePeriode, gate } = await evaluateKonversiGate(user.id_mahasiswa);
+  const { activePeriode, syarat, gate } = await evaluateKonversiGate(user.id_mahasiswa);
   if (!gate.can_submit || !activePeriode) {
     throw new AppError(
       400,
@@ -469,11 +523,15 @@ export async function createKonversi(
     throw new AppError(400, "Ukuran file KRS maksimal 5 MB.");
   }
 
+  const input = konversiCreateSchema.parse(payloadJson);
+
   const krsBuffer = Buffer.from(await krsFile.arrayBuffer());
   const parsedKrs = parseKrsPdfBuffer(krsBuffer);
   validateKrsOwnership(parsedKrs, user.npm);
-
-  const input = konversiCreateSchema.parse(payloadJson);
+  validateKrsMatchesAcademic(parsedKrs, {
+    kelas: input.kelas,
+    semester: syarat.data.semester,
+  });
 
   const savedKrs = await saveUploadedFile(
     krsFile,
@@ -509,17 +567,18 @@ export async function createKonversi(
 
     const ins = await client.query<{ id_konversi: number }>(
       `INSERT INTO pengajuan_konversi
-       (id_mahasiswa, id_periode, nama_mitra, website_mitra, kategori_sektor_bisnis, ukuran_organisasi,
+       (id_mahasiswa, id_periode, nama_mitra, jenis_perusahaan, website_mitra, kategori_sektor_bisnis, ukuran_organisasi,
         lokasi_kantor_pusat, lokasi_pelaksanaan_magang, nama_pic, email_pic, telepon_pic, jumlah_mahasiswa_diterima,
         nama_mentor, jabatan_mentor, bidang_keahlian_mentor, pengalaman_mentor, durasi_program, kewajiban_peserta,
         fasilitas, mitra_menggunakan_lms, gambaran_umum_program, posisi_magang, tgl_diterima, tgl_selesai,
         krs_matkul, semester_krs, status)
-       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,'diproses')
+       VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,'diproses')
        RETURNING id_konversi`,
       [
         user.id_mahasiswa,
         activePeriode.id_periode,
         input.nama_mitra,
+        input.jenis_perusahaan,
         input.website_mitra || null,
         input.kategori_sektor_bisnis,
         input.ukuran_organisasi || null,

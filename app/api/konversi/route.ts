@@ -12,8 +12,10 @@ export const dynamic = "force-dynamic";
 export async function GET(req: NextRequest) {
   try {
     const user = await requireRole(req, ["mahasiswa", "admin"]);
-    const status = new URL(req.url).searchParams.get("status") ?? undefined;
-    const data = await listKonversi(user, status);
+    const sp = new URL(req.url).searchParams;
+    const status = sp.get("status") ?? undefined;
+    const jenisPerusahaan = sp.get("jenis_perusahaan") ?? undefined;
+    const data = await listKonversi(user, status, jenisPerusahaan);
     return NextResponse.json(data);
   } catch (err) {
     return handleApiError(err);

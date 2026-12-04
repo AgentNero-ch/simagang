@@ -3,13 +3,15 @@
 import { useEffect, useState } from "react";
 import { AlertTriangle, Download, Edit3, Eye, X } from "lucide-react";
 import { Badge } from "@/components/ui";
-import { GhostBtn, NavyBtn, PageHead, Panel, SectionTitle, TextField, Tracker } from "@/components/mhs-ui";
+import { GhostBtn, NavyBtn, PageHead, Panel, SectionTitle, SelectField, TextField, Tracker } from "@/components/mhs-ui";
 import { useIdentitas } from "@/lib/session";
 import { SuratItem, useAdminStatus } from "@/lib/admin-store";
 import { apiFetch } from "@/lib/api";
 import { openDocumentViewer } from "@/lib/viewer";
 
 const steps = ["Diajukan", "Diverifikasi Admin", "Surat Terbit", "Email Terkirim"];
+const semesterOptions = ["Semester 5", "Semester 6", "Semester 7"];
+const jenisPerusahaanOptions = ["Kementerian", "BUMN", "Magenta", "Perusahaan Tbk"];
 const empty = {
   nama: "",
   fakultas: "Fakultas Ilmu Komputer dan Teknologi Informasi",
@@ -20,6 +22,7 @@ const empty = {
   hp: "",
   subjek: "",
   perusahaan: "",
+  jenisPerusahaan: "",
   alamatPerusahaan: "",
   durasi: "",
   posisi: "",
@@ -94,12 +97,13 @@ export default function SuratRekomendasi() {
       nama: identitas?.nama ?? s.nama,
       fakultas: s.fakultas || "Fakultas Ilmu Komputer dan Teknologi Informasi",
       prodi: s.program_studi || "Sistem Informasi",
-      semester: String(s.semester || ""),
+      semester: s.semester >= 5 && s.semester <= 7 ? `Semester ${s.semester}` : "",
       tahun: s.tahun_akademik || "PTA 2026/2027",
       alamat: s.alamat_rumah || "",
       hp: s.no_handphone || "",
       subjek: s.subjek_penerima || "",
       perusahaan: s.perusahaan || "",
+      jenisPerusahaan: s.jenis_perusahaan || "",
       alamatPerusahaan: s.alamat_perusahaan || "",
       durasi: String(s.durasi_magang || ""),
       posisi: s.posisi_magang || "",
@@ -110,12 +114,17 @@ export default function SuratRekomendasi() {
     }
   };
 
+  const semesterNum = parseInt(f.semester.replace(/\D/g, ""), 10);
+  const semesterValid = semesterNum >= 5 && semesterNum <= 7;
+  const jenisValid = jenisPerusahaanOptions.includes(f.jenisPerusahaan);
   const durasiValid = /^\d+(\s*bulan)?$/i.test(f.durasi.trim()) && parseInt(f.durasi, 10) > 0;
   const emailTrim = f.email.trim();
   const emailValid = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailTrim);
 
   const valid =
     Object.values(f).every((v) => v.trim() !== "") &&
+    semesterValid &&
+    jenisValid &&
     durasiValid &&
     emailValid &&
     !!identitas?.npm;
@@ -129,12 +138,13 @@ export default function SuratRekomendasi() {
       const payload = {
         fakultas: f.fakultas,
         program_studi: f.prodi,
-        semester: Number(f.semester),
+        semester: semesterNum,
         tahun_akademik: f.tahun,
         alamat_rumah: f.alamat,
         no_handphone: f.hp,
         subjek_penerima: f.subjek,
         nama_perusahaan: f.perusahaan,
+        jenis_perusahaan: f.jenisPerusahaan,
         alamat_perusahaan: f.alamatPerusahaan,
         durasi_magang: parseInt(f.durasi, 10),
         posisi_magang: f.posisi,
@@ -183,18 +193,35 @@ export default function SuratRekomendasi() {
             <TextField label="NPM / Nomor pokok mahasiswa" value={identitas?.npm ?? ""} readOnly />
             <TextField label="Fakultas"  value="Fakultas Ilmu Komputer dan Teknologi Informasi" readOnly/>
             <TextField label="Program studi" value="Sistem Informasi"readOnly />
-            <TextField label="Semester" value={f.semester} onChange={set("semester")} placeholder="Contoh: 5" />
+            <SelectField
+              label="Semester"
+              required
+              placeholder="Pilih semester (5 - 7)"
+              options={semesterOptions}
+              value={f.semester}
+              onChange={set("semester")}
+              hint="Pengajuan surat rekomendasi hanya tersedia untuk mahasiswa semester 5 sampai 7."
+            />
             <TextField label="Tahun akademik" value={f.tahun} onChange={set("tahun")} placeholder="Contoh: PTA 2026/2027" />
-            <TextField label="Alamat rumah"value={f.alamat} onChange={set("alamat")} placeholder="Contoh: Jl. Kelapa Dua" />
-            <TextField label="No handphone"  value={f.hp} onChange={set("hp")} placeholder="Contoh: 081234567890" />
+            <TextField label="Alamat rumah" value={f.alamat} onChange={set("alamat")} placeholder="Contoh: Jl. Kelapa Dua" />
+            <TextField label="No handphone" value={f.hp} onChange={set("hp")} placeholder="Contoh: 081234567890" />
           </div>
 
           <SectionTitle>Data Perusahaan / Mitra</SectionTitle>
           <div className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
             <TextField label="Subjek penerima / ditujukan kepada" value={f.subjek} onChange={set("subjek")} placeholder="Contoh : HRD Manager" />
             <TextField label="Nama perusahaan" value={f.perusahaan} onChange={set("perusahaan")} placeholder="Contoh : PT. Telkom Indonesia" />
-            <TextField label="Alamat perusahaan" value={f.alamatPerusahaan} onChange={set("alamatPerusahaan")} placeholder="Contoh : Jl. Kelapa Dua" />
+            <SelectField
+              label="Jenis perusahaan"
+              required
+              placeholder="Pilih jenis perusahaan"
+              options={jenisPerusahaanOptions}
+              value={f.jenisPerusahaan}
+              onChange={set("jenisPerusahaan")}
+              hint="Kampus hanya menerima instansi Kementerian, BUMN, Magenta, atau Perusahaan Tbk."
+            />
             <TextField label="Durasi magang" value={f.durasi} onChange={set("durasi")} placeholder="Contoh: 3 bulan" hint="Masukkan durasi dalam bulan, misalnya 3 bulan atau 6 bulan." />
+            <TextField className="sm:col-span-2" label="Alamat perusahaan" value={f.alamatPerusahaan} onChange={set("alamatPerusahaan")} placeholder="Contoh : Jl. Kelapa Dua" />
             <TextField className="sm:col-span-2" label="Posisi magang" value={f.posisi} onChange={set("posisi")} placeholder="Contoh : Web Developer" />
             <div className="sm:col-span-2">
               <TextField type="email" label="Email mahasiswa" value={f.email} onChange={set("email")} placeholder="Contoh : nadia@gmail.com" hint="Salinan surat digital akan dikirimkan ke email ini." />

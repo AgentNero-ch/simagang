@@ -67,7 +67,7 @@ export function AreaField({ label, value, onChange, placeholder, readOnly, requi
   );
 }
 
-export function SelectField({ label, options, placeholder, value, onChange, required, className = "" }: { label: string; options: string[]; placeholder: string; value?: string; onChange?: (v: string) => void; required?: boolean; className?: string }) {
+export function SelectField({ label, options, placeholder, value, onChange, required, hint, className = "" }: { label: string; options: string[]; placeholder: string; value?: string; onChange?: (v: string) => void; required?: boolean; hint?: string; className?: string }) {
   return (
     <label className={`block ${className}`}>
       <span className="mb-2 block text-xs font-semibold text-[#263B5B]">{label}<Req show={required} /></span>
@@ -75,6 +75,7 @@ export function SelectField({ label, options, placeholder, value, onChange, requ
         <option value="" disabled hidden>{placeholder}</option>
         {options.map((o) => <option key={o} value={o} className="text-[#263B5B]">{o}</option>)}
       </select>
+      {hint && <span className="mt-1.5 block text-[10px] text-[#91A0B2]">{hint}</span>}
     </label>
   );
 }

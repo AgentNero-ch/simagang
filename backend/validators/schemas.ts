@@ -1,4 +1,33 @@
 import { z } from "zod";
+import {
+  JENIS_PERUSAHAAN_OPTIONS,
+  KELAS_ERROR_MSG,
+  KELAS_TINGKAT_REGEX,
+  SEMESTER_ELIGIBLE_MAX,
+  SEMESTER_ELIGIBLE_MIN,
+} from "../config/constants";
+
+const kelasSchema = z
+  .string()
+  .trim()
+  .min(1, "Kelas wajib diisi.")
+  .max(10)
+  .transform((v) => v.toUpperCase())
+  .refine((v) => KELAS_TINGKAT_REGEX.test(v), {
+    message: KELAS_ERROR_MSG,
+  });
+
+const semesterEligibleSchema = z.coerce
+  .number()
+  .int()
+  .min(
+    SEMESTER_ELIGIBLE_MIN,
+    `Semester yang diperbolehkan hanya semester ${SEMESTER_ELIGIBLE_MIN} sampai ${SEMESTER_ELIGIBLE_MAX}.`
+  )
+  .max(
+    SEMESTER_ELIGIBLE_MAX,
+    `Semester yang diperbolehkan hanya semester ${SEMESTER_ELIGIBLE_MIN} sampai ${SEMESTER_ELIGIBLE_MAX}.`
+  );
 
 export const loginSchema = z.object({
   identifier: z.string().trim().min(1, "Username atau email wajib diisi."),
@@ -12,7 +41,7 @@ export const identitasSchema = z.object({
     .trim()
     .regex(/^(101|111)\d{5}$/, "NPM wajib 8 digit angka dan diawali 101 atau 111."),
   email: z.string().trim().email("Format email tidak valid.").max(80).optional(),
-  kelas: z.string().trim().max(10).optional(),
+  kelas: kelasSchema,
 });
 
 export const updateEmailSchema = z.object({
@@ -21,7 +50,7 @@ export const updateEmailSchema = z.object({
 
 export const akademikSchema = z.object({
   ipk: z.coerce.number().min(0).max(4),
-  semester: z.coerce.number().int().min(1).max(14),
+  semester: semesterEligibleSchema,
   sedang_cuti: z.boolean(),
   memiliki_nilai_e: z.boolean(),
   jumlah_magang_terpakai: z.coerce.number().int().min(0).max(10).optional(),
@@ -66,12 +95,16 @@ export const pengumumanSchema = z.object({
 export const suratCreateSchema = z.object({
   fakultas: z.string().trim().min(1).max(80),
   program_studi: z.string().trim().min(1).max(60),
-  semester: z.coerce.number().int().min(1).max(14),
+  semester: semesterEligibleSchema,
   tahun_akademik: z.string().trim().optional(),
   alamat_rumah: z.string().trim().min(1, "Alamat rumah wajib diisi."),
   no_handphone: z.string().trim().min(5, "No. handphone tidak valid.").max(20),
   subjek_penerima: z.string().trim().min(1, "Subjek penerima wajib diisi.").max(80),
   nama_perusahaan: z.string().trim().min(1, "Nama perusahaan wajib diisi.").max(100),
+  jenis_perusahaan: z.enum(JENIS_PERUSAHAAN_OPTIONS, {
+    message:
+      "Pilih jenis perusahaan yang diterima kampus (Kementerian, BUMN, Magenta, atau Perusahaan Tbk).",
+  }),
   alamat_perusahaan: z.string().trim().min(1, "Alamat perusahaan wajib diisi."),
   durasi_magang: z.coerce.number().int().min(1, "Durasi magang minimal 1 bulan.").max(24),
   posisi_magang: z.string().trim().min(1, "Posisi magang wajib diisi.").max(80),
@@ -101,8 +134,12 @@ export const aktivitasItemSchema = z.object({
 
 export const konversiCreateSchema = z.object({
   nama_mahasiswa: z.string().trim().optional(),
-  kelas: z.string().trim().min(1, "Kelas wajib diisi.").max(10),
+  kelas: kelasSchema,
   nama_mitra: z.string().trim().min(1, "Nama mitra wajib diisi.").max(100),
+  jenis_perusahaan: z.enum(JENIS_PERUSAHAAN_OPTIONS, {
+    message:
+      "Pilih jenis perusahaan yang diterima kampus (Kementerian, BUMN, Magenta, atau Perusahaan Tbk).",
+  }),
   website_mitra: z.string().trim().max(150).optional().nullable(),
   kategori_sektor_bisnis: z.string().trim().min(1, "Kategori sektor bisnis wajib diisi.").max(50),
   ukuran_organisasi: z.string().trim().max(30).optional().nullable(),

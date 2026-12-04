@@ -12,6 +12,30 @@ export const MATKUL_LIST = [
 export const MAX_FILE_BYTES_5MB = 5 * 1024 * 1024;
 export const MAX_FILE_BYTES_10MB = 10 * 1024 * 1024;
 
+export const SEMESTER_ELIGIBLE_MIN = 5;
+export const SEMESTER_ELIGIBLE_MAX = 7;
+export const SEMESTER_OPTIONS = [5, 6, 7] as const;
+
+export const JENIS_PERUSAHAAN_OPTIONS = [
+  "Kementerian",
+  "BUMN",
+  "Magenta",
+  "Perusahaan Tbk",
+] as const;
+export type JenisPerusahaan = (typeof JENIS_PERUSAHAAN_OPTIONS)[number];
+
+export const KELAS_TINGKAT_REGEX = /^[34][A-Z]{2}\d{2}$/;
+export const KELAS_ERROR_MSG =
+  "Kelas wajib tingkat 3 atau 4 (contoh: 3KA01, 4KA01). Mahasiswa di bawah tingkat 3 belum dapat masuk ke sistem maupun mengajukan magang.";
+
+export function normalizeKelas(raw: string | null | undefined): string {
+  return (raw ?? "").trim().toUpperCase();
+}
+
+export function isKelasTingkatEligible(raw: string | null | undefined): boolean {
+  return KELAS_TINGKAT_REGEX.test(normalizeKelas(raw));
+}
+
 export function hitungPredikat(nilai: number): string {
   if (nilai >= 85) return "A";
   if (nilai >= 70) return "B";

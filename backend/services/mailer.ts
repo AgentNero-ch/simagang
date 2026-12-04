@@ -1,8 +1,23 @@
-import fs from "node:fs";
-import path from "node:path";
 import nodemailer from "nodemailer";
 import { env } from "../config/env";
 import { query } from "../db/pool";
+
+const DEFAULT_PUBLIC_EMAIL_LOGO_URL =
+  "https://raw.githubusercontent.com/AgentNero-ch/simagang/main/app/icon.png";
+
+function resolveEmailLogoUrl(): string {
+  if (env.emailLogoUrl.trim()) {
+    return env.emailLogoUrl.trim();
+  }
+  const appUrl = env.appUrl.trim().replace(/\/+$/, "");
+  const isLocalApp =
+    !appUrl ||
+    /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?(\/|$)/i.test(appUrl);
+  if (!isLocalApp) {
+    return `${appUrl}/logo-gunadarma.png`;
+  }
+  return DEFAULT_PUBLIC_EMAIL_LOGO_URL;
+}
 
 export function escHtml(s: string): string {
   return s
@@ -90,11 +105,10 @@ export async function deliverBrandedEmail(params: {
       "Email ini dikirim otomatis oleh sistem SiMagang (no-reply). Mohon tidak membalas email ini.",
     ];
 
-    const logoPath = path.join(process.cwd(), "app", "icon.png");
-    const hasLogo = fs.existsSync(logoPath);
-    const logoCell = hasLogo
-      ? `<td valign="middle" style="width:44px;padding-right:14px;"><div style="width:44px;height:44px;background:#ffffff;border-radius:10px;padding:4px;box-sizing:border-box;"><img src="cid:logo-gunadarma" alt="Universitas Gunadarma" width="36" height="36" style="display:block;width:36px;height:36px;border:0;outline:none;"/></div></td>`
-      : "";
+    const logoUrl = escHtml(resolveEmailLogoUrl());
+    const logoCell = `<td width="54" valign="middle" style="width:54px;padding-right:14px;">
+      <img src="${logoUrl}" alt="Universitas Gunadarma" width="40" height="40" style="display:block;width:40px;height:40px;border:0;outline:none;text-decoration:none;" />
+    </td>`;
 
     await transporter.sendMail({
       from: fromHeader,
@@ -130,18 +144,6 @@ export async function deliverBrandedEmail(params: {
           </div>
         </div>
       `,
-      ...(hasLogo
-        ? {
-            attachments: [
-              {
-                filename: "logo-gunadarma.png",
-                path: logoPath,
-                cid: "logo-gunadarma",
-                contentDisposition: "inline" as const,
-              },
-            ],
-          }
-        : {}),
     });
 
     await query(

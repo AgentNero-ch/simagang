@@ -33,6 +33,7 @@ type KonversiData = {
   nama: string;
   npm: string;
   nama_mitra: string;
+  jenis_perusahaan?: string;
   posisi: string;
   durasi_program?: string;
   tgl_diterima?: string | null;
@@ -108,7 +109,18 @@ type SyaratRes = {
   items: Array<{ label: string; ok: boolean }>;
 };
 
-const semesterOptions = Array.from({ length: 14 }, (_, i) => `Semester ${i + 1}`);
+const semesterOptions = ["Semester 5", "Semester 6", "Semester 7"];
+const jenisPerusahaanOptions = ["Kementerian", "BUMN", "Magenta", "Perusahaan Tbk"];
+const KELAS_TINGKAT_REGEX = /^[34][A-Z]{2}\d{2}$/;
+
+type ApprovedSuratOption = {
+  id_pengajuan_surat: number;
+  nama_perusahaan: string;
+  jenis_perusahaan: string;
+  alamat_perusahaan: string;
+  posisi_magang: string;
+  durasi_magang: number;
+};
 const BULAN_ID = [
   "Januari", "Februari", "Maret", "April", "Mei", "Juni",
   "Juli", "Agustus", "September", "Oktober", "November", "Desember",
@@ -177,6 +189,9 @@ export default function Konversi() {
   const [nama, setNama] = useState("");
   const [kelas, setKelas] = useState("");
   const [namaMitra, setNamaMitra] = useState("");
+  const [jenisPerusahaan, setJenisPerusahaan] = useState("");
+  const [approvedSurat, setApprovedSurat] = useState<ApprovedSuratOption[]>([]);
+  const [selectedSuratId, setSelectedSuratId] = useState("");
   const [websiteMitra, setWebsiteMitra] = useState("");
   const [kategori, setKategori] = useState("");
   const [ukuran, setUkuran] = useState("");
@@ -232,10 +247,21 @@ export default function Konversi() {
         syarat: SyaratRes | null;
         periode: PeriodeRes | null;
         gate: GateRes | null;
+        approvedSurat?: ApprovedSuratOption[];
       }>("/api/konversi");
       setKonversiList(res.items);
       setPeriodeData(res.periode ?? null);
       setGateData(res.gate ?? null);
+      const suratApproved = res.approvedSurat ?? [];
+      setApprovedSurat(suratApproved);
+      if (suratApproved.length > 0) {
+        const first = suratApproved[0];
+        setSelectedSuratId((prev) => prev || String(first.id_pengajuan_surat));
+        setNamaMitra((prev) => prev || first.nama_perusahaan || "");
+        setJenisPerusahaan((prev) => prev || first.jenis_perusahaan || "");
+        setLokasiMagang((prev) => prev || first.alamat_perusahaan || "");
+        setPosisiMagang((prev) => prev || first.posisi_magang || "");
+      }
       if (res.syarat) {
         setSyaratData(res.syarat);
         if (res.syarat.is_filled && res.syarat.data) {
@@ -271,8 +297,8 @@ export default function Konversi() {
       return;
     }
     const semNum = Number(semesterInput.replace(/\D/g, ""));
-    if (!semNum || semNum < 1 || semNum > 14) {
-      setAkademikErr("Pilih semester berjalan saat ini.");
+    if (!semNum || semNum < 5 || semNum > 7) {
+      setAkademikErr("Pengajuan konversi hanya tersedia untuk mahasiswa semester 5 sampai 7.");
       return;
     }
     if (!paktaChecked) {
@@ -355,14 +381,22 @@ export default function Konversi() {
     try {
       const fd = new FormData();
       fd.append("file", file);
+      const kelasClean = kelas.trim().toUpperCase();
+      if (kelasClean) {
+        fd.append("kelas", kelasClean);
+      }
+      const activeSemester = syaratData?.data.semester;
+      if (activeSemester) {
+        fd.append("semester", String(activeSemester));
+      }
       const res = await apiFetch<{ ok: boolean; krs: KrsScanResult }>(
         "/api/konversi/scan-krs",
         { method: "POST", body: fd }
       );
       setKrsFile(file);
       setKrsScan(res.krs);
-      if (res.krs.kelas && !kelas.trim()) {
-        setKelas(res.krs.kelas);
+      if (res.krs.kelas && !kelasClean) {
+        setKelas(res.krs.kelas.toUpperCase());
       }
     } catch (error) {
       setKrsFile(null);
@@ -373,10 +407,29 @@ export default function Konversi() {
     }
   };
 
+  const krsMismatchError = (() => {
+    if (!krsScan) return "";
+    const kelasClean = kelas.trim().toUpperCase();
+    const krsKelas = (krsScan.kelas || "").trim().toUpperCase();
+    if (kelasClean && krsKelas && krsKelas !== kelasClean) {
+      return `Kelas pada KRS (${krsKelas}) tidak sesuai dengan kelas yang Anda input (${kelasClean}). Harap sesuaikan kelas atau unggah KRS yang sesuai.`;
+    }
+    const activeSem = syaratData?.data.semester;
+    if (activeSem && krsScan.semester && krsScan.semester !== activeSem) {
+      return `Semester pada KRS (Semester ${krsScan.semester}) tidak sesuai dengan semester yang Anda input (Semester ${activeSem}). Harap sesuaikan semester atau unggah KRS yang sesuai.`;
+    }
+    return "";
+  })();
+
   const validateStep = (s: number): string => {
     if (s === 0) {
-      if (!kelas.trim()) return "Kelas wajib diisi.";
+      const kelasClean = kelas.trim().toUpperCase();
+      if (!kelasClean) return "Kelas wajib diisi.";
+      if (!KELAS_TINGKAT_REGEX.test(kelasClean)) {
+        return "Kelas wajib tingkat 3 atau 4 (contoh: 3KA01, 4KA01). Mahasiswa di bawah tingkat 3 belum dapat mengajukan konversi.";
+      }
       if (!namaMitra.trim()) return "Nama mitra wajib diisi.";
+      if (!jenisPerusahaan) return "Jenis perusahaan wajib dipilih.";
       if (!kategori) return "Kategori / sektor bisnis wajib dipilih.";
       if (!lokasiMagang.trim()) return "Lokasi pelaksanaan magang wajib diisi.";
       if (!namaPic.trim()) return "Nama PIC wajib diisi.";
@@ -434,6 +487,10 @@ export default function Konversi() {
       setKrsErr("File PDF KRS semester berjalan wajib diunggah.");
       return;
     }
+    if (krsMismatchError) {
+      setKrsErr(krsMismatchError);
+      return;
+    }
     setErr("");
     setSubmitting(true);
     try {
@@ -444,6 +501,7 @@ export default function Konversi() {
           nama_mahasiswa: nama.trim(),
           kelas: kelas.trim(),
           nama_mitra: namaMitra.trim(),
+          jenis_perusahaan: jenisPerusahaan,
           website_mitra: websiteMitra.trim() || null,
           kategori_sektor_bisnis: kategori,
           ukuran_organisasi: ukuran || null,
@@ -827,13 +885,69 @@ export default function Konversi() {
               <div className="grid gap-4 sm:grid-cols-3">
                 <TextField plain required label="Nama Mahasiswa" value={identitas?.nama ?? nama} readOnly />
                 <TextField plain required label="NPM" value={identitas?.npm ?? ""} readOnly />
-                <TextField plain required label="Kelas" value={kelas} onChange={setKelas} placeholder="Contoh : 4KA01" />
+                <TextField
+                  plain
+                  required
+                  label="Kelas"
+                  value={kelas}
+                  onChange={(v) => {
+                    setKelas(v.toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 6));
+                    setErr("");
+                  }}
+                  placeholder="Contoh : 3KA01 atau 4KA01"
+                  hint="Tingkat 3 atau 4, harus sama dengan kelas pada KRS."
+                />
               </div>
               <div>
                 <h3 className="text-sm font-extrabold text-black">Informasi Mitra</h3>
                 <p className="mb-4 mt-1 text-[11px] text-[#718096]">Masukkan informasi perusahaan atau organisasi tempat mahasiswa melaksanakan program magang.</p>
+                {approvedSurat.length > 0 && (
+                  <div className="mb-4 rounded-xl border border-[#C9D9EA] bg-[#F5F8FC] p-3.5">
+                    <p className="text-[11px] font-bold text-[#263B5B]">
+                      Data dari Surat Rekomendasi Disetujui
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-[#718096]">
+                      {approvedSurat.length === 1
+                        ? `Otomatis diisi dari surat rekomendasi ${approvedSurat[0].nama_perusahaan}${approvedSurat[0].jenis_perusahaan ? ` (${approvedSurat[0].jenis_perusahaan})` : ""}. Anda tetap dapat menyesuaikannya bila perlu.`
+                        : "Pilih surat rekomendasi dari perusahaan tempat Anda diterima magang untuk mengisi data mitra secara otomatis."}
+                    </p>
+                    {approvedSurat.length > 1 && (
+                      <select
+                        value={selectedSuratId}
+                        onChange={(e) => {
+                          const sid = e.target.value;
+                          setSelectedSuratId(sid);
+                          const picked = approvedSurat.find((x) => String(x.id_pengajuan_surat) === sid);
+                          if (picked) {
+                            setNamaMitra(picked.nama_perusahaan);
+                            setJenisPerusahaan(picked.jenis_perusahaan || "");
+                            setLokasiMagang(picked.alamat_perusahaan || "");
+                            setPosisiMagang(picked.posisi_magang || "");
+                            setErr("");
+                          }
+                        }}
+                        className="mt-2.5 w-full rounded-xl border border-[#DCE5EF] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#263B5B] outline-none focus:border-[#6F91B8]"
+                      >
+                        {approvedSurat.map((s) => (
+                          <option key={s.id_pengajuan_surat} value={String(s.id_pengajuan_surat)}>
+                            {s.nama_perusahaan}{s.jenis_perusahaan ? ` (${s.jenis_perusahaan})` : ""} · {s.posisi_magang}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                )}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <TextField plain required label="Nama Mitra" value={namaMitra} onChange={setNamaMitra} placeholder="Contoh: PT Telkom Indonesia" />
+                  <SelectField
+                    required
+                    label="Jenis Perusahaan"
+                    placeholder="Pilih jenis perusahaan"
+                    options={jenisPerusahaanOptions}
+                    value={jenisPerusahaan}
+                    onChange={setJenisPerusahaan}
+                    hint="Kampus hanya menerima instansi Kementerian, BUMN, Magenta, atau Perusahaan Tbk."
+                  />
                   <TextField plain label="Website Mitra" value={websiteMitra} onChange={setWebsiteMitra} placeholder="https://www.perusahaan.com" />
                   <SelectField required label="Kategori / Sektor Bisnis" placeholder="Pilih kategori / sektor bisnis" options={["Teknologi Informasi", "Perbankan & Keuangan", "Telekomunikasi", "Pemerintahan", "Lainnya"]} value={kategori} onChange={setKategori} />
                   <SelectField label="Ukuran Organisasi" placeholder="Pilih ukuran organisasi" options={["Kecil (< 50)", "Menengah (50–500)", "Besar (> 500)"]} value={ukuran} onChange={setUkuran} />
@@ -932,17 +1046,21 @@ export default function Konversi() {
                   {krsScanning ? "Memindai KRS..." : krsFile ? "Ganti File KRS" : "Pilih File KRS (PDF)"}
                 </GhostBtn>
               </div>
-              {krsErr && <p className="-mt-2 text-xs font-semibold text-red-600">{krsErr}</p>}
+              {(krsErr || krsMismatchError) && (
+                <p className="-mt-2 text-xs font-semibold text-red-600">{krsMismatchError || krsErr}</p>
+              )}
               {krsFile && krsScan && (
                 <div className="rounded-2xl border border-[#C9D9EA] bg-[#F5F8FC] p-4">
                   <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E4EAF1] pb-3">
                     <div>
                       <p className="text-xs font-extrabold text-[#263B5B]">Hasil Scan KRS: {krsFile.name}</p>
                       <p className="mt-0.5 text-[10px] text-[#718096]">
-                        NPM {krsScan.npm} · Semester {krsScan.semester ?? "-"} · {krsScan.matkul.length} Mata Kuliah ({krsScan.total_sks} SKS)
+                        NPM {krsScan.npm} · Kelas {krsScan.kelas || "-"} · Semester {krsScan.semester ?? "-"} · {krsScan.matkul.length} Mata Kuliah ({krsScan.total_sks} SKS)
                       </p>
                     </div>
-                    <Badge tone="green">Terverifikasi</Badge>
+                    <Badge tone={krsMismatchError ? "red" : "green"}>
+                      {krsMismatchError ? "Tidak Sesuai" : "Terverifikasi"}
+                    </Badge>
                   </div>
                   <div className="mt-3 max-h-48 space-y-1.5 overflow-y-auto pr-1">
                     {krsScan.matkul.map((m) => (
@@ -961,7 +1079,7 @@ export default function Konversi() {
               <div className="rounded-2xl bg-[#F5F8FC] p-5">
                 <h4 className="mb-3 text-sm font-extrabold text-black">Ringkasan Pengajuan</h4>
                 <dl className="space-y-2 text-xs">
-                  {[["Nama Mitra", namaMitra || "-"], ["Posisi Magang", posisiMagang || "-"], ["Durasi Magang", durasiProgram || "-"], ["Jumlah Aktivitas", `${aktivitas.length} aktivitas`], ["KRS Semester Berjalan", krsScan ? `${krsScan.matkul.length} mata kuliah (${krsScan.total_sks} SKS)` : "Belum diunggah"]].map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-b border-[#E4EAF1] py-2"><dt className="text-[#718096]">{k}</dt><dd className="font-bold">{v}</dd></div>)}
+                  {[["Nama Mitra", namaMitra || "-"], ["Jenis Perusahaan", jenisPerusahaan || "-"], ["Posisi Magang", posisiMagang || "-"], ["Durasi Magang", durasiProgram || "-"], ["Jumlah Aktivitas", `${aktivitas.length} aktivitas`], ["KRS Semester Berjalan", krsScan ? `${krsScan.matkul.length} mata kuliah (${krsScan.total_sks} SKS)` : "Belum diunggah"]].map(([k, v]) => <div key={k} className="flex justify-between gap-3 border-b border-[#E4EAF1] py-2"><dt className="text-[#718096]">{k}</dt><dd className="font-bold">{v}</dd></div>)}
                 </dl>
               </div>
             </>)}
@@ -971,7 +1089,7 @@ export default function Konversi() {
 
           <div className={`mt-8 flex items-center border-t border-[#E4EAF1] pt-5 ${step === 0 ? "justify-end" : "justify-between"}`}>
             {step > 0 && <GhostBtn onClick={() => { setErr(""); setStep(step - 1); }}><ArrowLeft size={13} />Sebelumnya</GhostBtn>}
-            {step < 3 ? <NavyBtn onClick={nextStep}>Selanjutnya <ArrowRight size={13} /></NavyBtn> : <NavyBtn disabled={!syaratOk || submitting || krsScanning || !krsFile || !krsScan || (gateData !== null && !gateData.can_submit)} onClick={submitKonversi}>{submitting ? "Mengirim..." : "Kirim Pengajuan"}</NavyBtn>}
+            {step < 3 ? <NavyBtn onClick={nextStep}>Selanjutnya <ArrowRight size={13} /></NavyBtn> : <NavyBtn disabled={!syaratOk || submitting || krsScanning || !krsFile || !krsScan || !!krsMismatchError || (gateData !== null && !gateData.can_submit)} onClick={submitKonversi}>{submitting ? "Mengirim..." : "Kirim Pengajuan"}</NavyBtn>}
           </div>
         </Panel>
       )}
@@ -987,6 +1105,7 @@ export default function Konversi() {
           <dl className="grid gap-4 sm:grid-cols-2">
             {[
               ["Nama Mitra", latest?.nama_mitra || namaMitra || "-"],
+              ["Jenis Perusahaan", latest?.jenis_perusahaan || jenisPerusahaan || "-"],
               ["Posisi Magang", latest?.posisi || posisiMagang || "-"],
               ["Durasi Magang", latest?.durasi_program || durasiProgram || "-"],
               ...(view === "berhasil" ? [["Dosen Pendamping", latest?.dosen || "-"]] : []),

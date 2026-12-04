@@ -337,7 +337,7 @@ function ViewerInner() {
       <header className="sticky top-0 z-30 border-b border-white/10 bg-[#0F172A]/95 backdrop-blur print:hidden">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex min-w-0 items-center gap-3">
-            <GunadarmaEmblem onDark size={36} className="h-9 w-9 rounded-xl p-1" />
+            <GunadarmaEmblem size={36} className="h-9 w-9" />
             <div className="min-w-0">
               <h1 className="truncate text-sm font-extrabold text-white" title={displayTitle}>
                 {displayTitle}

@@ -93,6 +93,7 @@ export type SuratItem = {
   no_handphone: string;
   subjek_penerima: string;
   perusahaan: string;
+  jenis_perusahaan?: string;
   alamat_perusahaan: string;
   durasi: string;
   durasi_magang: number;
@@ -116,6 +117,7 @@ export type KonversiItem = {
   npm: string;
   kelas: string;
   nama_mitra: string;
+  jenis_perusahaan?: string;
   posisi: string;
   deskripsi: string;
   berkas: string;
@@ -156,6 +158,8 @@ export type NilaiAdminItem = {
   nama: string;
   npm: string;
   dosen: string;
+  nama_perusahaan?: string;
+  jenis_perusahaan?: string;
   nilai: string;
   tanggal: string;
   sent: boolean;

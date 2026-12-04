@@ -89,6 +89,7 @@ CREATE TABLE IF NOT EXISTS pengajuan_surat (
   no_handphone VARCHAR(20) NOT NULL,
   subjek_penerima VARCHAR(80) NOT NULL,
   nama_perusahaan VARCHAR(100) NOT NULL,
+  jenis_perusahaan VARCHAR(40) NULL,
   alamat_perusahaan TEXT NOT NULL,
   durasi_magang SMALLINT NOT NULL CHECK (durasi_magang > 0),
   posisi_magang VARCHAR(80) NOT NULL,
@@ -138,6 +139,7 @@ CREATE TABLE IF NOT EXISTS pengajuan_konversi (
   id_mahasiswa INTEGER NOT NULL REFERENCES mahasiswa(id_mahasiswa) ON DELETE CASCADE,
   id_periode INTEGER NOT NULL REFERENCES periode_magang(id_periode),
   nama_mitra VARCHAR(100) NOT NULL,
+  jenis_perusahaan VARCHAR(40) NULL,
   website_mitra VARCHAR(150) NULL,
   kategori_sektor_bisnis VARCHAR(50) NOT NULL,
   ukuran_organisasi VARCHAR(30) NULL,
@@ -263,6 +265,7 @@ CREATE TABLE IF NOT EXISTS nilai_akhir (
   id_nilai_akhir SERIAL PRIMARY KEY,
   id_konversi INTEGER UNIQUE NOT NULL REFERENCES pengajuan_konversi(id_konversi) ON DELETE CASCADE,
   nama_perusahaan VARCHAR(100) NOT NULL,
+  jenis_perusahaan VARCHAR(40) NULL,
   nama_pembimbing_mitra VARCHAR(60) NOT NULL,
   posisi_divisi VARCHAR(60) NOT NULL,
   periode_pelaksanaan VARCHAR(60) NOT NULL,
@@ -313,10 +316,13 @@ CREATE INDEX IF NOT EXISTS idx_dokumen_nilai_akhir_nilai ON dokumen_nilai_akhir(
 ALTER TABLE admin ADD COLUMN IF NOT EXISTS nip VARCHAR(30) NULL;
 ALTER TABLE admin ADD COLUMN IF NOT EXISTS no_telepon VARCHAR(25) NULL;
 ALTER TABLE pengajuan_surat ADD COLUMN IF NOT EXISTS tahun_akademik VARCHAR(30) NULL;
+ALTER TABLE pengajuan_surat ADD COLUMN IF NOT EXISTS jenis_perusahaan VARCHAR(40) NULL;
 ALTER TABLE pengajuan_surat ADD COLUMN IF NOT EXISTS nomor_surat VARCHAR(100) NULL;
 ALTER TABLE pengajuan_konversi ADD COLUMN IF NOT EXISTS krs_matkul JSONB NULL;
+ALTER TABLE pengajuan_konversi ADD COLUMN IF NOT EXISTS jenis_perusahaan VARCHAR(40) NULL;
 ALTER TABLE pengajuan_konversi ADD COLUMN IF NOT EXISTS semester_krs SMALLINT NULL;
 ALTER TABLE pengajuan_konversi ADD COLUMN IF NOT EXISTS nomor_surat VARCHAR(100) NULL;
+ALTER TABLE nilai_akhir ADD COLUMN IF NOT EXISTS jenis_perusahaan VARCHAR(40) NULL;
 ALTER TABLE users ADD COLUMN IF NOT EXISTS foto_profil VARCHAR(500) NULL;
 ALTER TABLE data_akademik ADD COLUMN IF NOT EXISTS is_filled BOOLEAN NOT NULL DEFAULT FALSE;
 ALTER TABLE data_akademik ADD COLUMN IF NOT EXISTS status_verifikasi VARCHAR(25) NOT NULL DEFAULT 'belum_diisi';

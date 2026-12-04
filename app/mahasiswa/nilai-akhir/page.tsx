@@ -3,18 +3,20 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { AlertTriangle, CheckCircle2, Eye, Lock, RefreshCcw, UploadCloud, X } from "lucide-react";
 import { Badge } from "@/components/ui";
-import { AreaField, GhostBtn, NavyBtn, PageHead, Panel, SectionTitle, TextField } from "@/components/mhs-ui";
+import { AreaField, GhostBtn, NavyBtn, PageHead, Panel, SectionTitle, SelectField, TextField } from "@/components/mhs-ui";
 import { useIdentitas } from "@/lib/session";
 import { apiFetch } from "@/lib/api";
 import { openDocumentViewer } from "@/lib/viewer";
 
 type S = "belum" | "menunggu" | "dipublikasi";
+const jenisPerusahaanOptions = ["Kementerian", "BUMN", "Magenta", "Perusahaan Tbk"];
 const predikat = (n: number) => (n >= 85 ? "A" : n >= 70 ? "B" : n >= 55 ? "C" : n >= 40 ? "D" : "E");
 
 type NilaiApiResponse = {
   hasKonversi?: boolean;
   dosen?: string;
   defaultMitra?: string;
+  defaultJenisPerusahaan?: string;
   defaultPosisi?: string;
   defaultPeriode?: string;
   status: S;
@@ -22,6 +24,7 @@ type NilaiApiResponse = {
   validasiAdmin?: "Menunggu" | "Disetujui" | "Revisi";
   item: {
     nama_perusahaan: string;
+    jenis_perusahaan?: string;
     nama_pembimbing_mitra: string;
     posisi_divisi: string;
     periode_pelaksanaan: string;
@@ -42,6 +45,7 @@ export default function NilaiAkhirMhs() {
   const [confirm, setConfirm] = useState(false);
   const [nama, setNama] = useState("");
   const [perusahaan, setPerusahaan] = useState("");
+  const [jenisPerusahaan, setJenisPerusahaan] = useState("");
   const [pembimbing, setPembimbing] = useState("");
   const [posisi, setPosisi] = useState("");
   const [periode, setPeriode] = useState("");
@@ -61,6 +65,7 @@ export default function NilaiAkhirMhs() {
       setS(res.status);
       if (res.item) {
         setPerusahaan(res.item.nama_perusahaan);
+        setJenisPerusahaan(res.item.jenis_perusahaan || "");
         setPembimbing(res.item.nama_pembimbing_mitra);
         setPosisi(res.item.posisi_divisi);
         setPeriode(res.item.periode_pelaksanaan);
@@ -68,6 +73,7 @@ export default function NilaiAkhirMhs() {
         setCatatanEvaluasi(res.item.catatan_evaluasi);
       } else {
         if (res.defaultMitra) setPerusahaan((p) => p || res.defaultMitra || "");
+        if (res.defaultJenisPerusahaan) setJenisPerusahaan((j) => j || res.defaultJenisPerusahaan || "");
         if (res.defaultPosisi) setPosisi((p) => p || res.defaultPosisi || "");
         if (res.defaultPeriode) setPeriode((p) => p || res.defaultPeriode || "");
       }
@@ -87,6 +93,7 @@ export default function NilaiAkhirMhs() {
   const canSubmit =
     nama.trim() !== "" &&
     perusahaan.trim() !== "" &&
+    jenisPerusahaan.trim() !== "" &&
     pembimbing.trim() !== "" &&
     posisi.trim() !== "" &&
     periode.trim() !== "" &&
@@ -135,6 +142,7 @@ export default function NilaiAkhirMhs() {
       const fd = new FormData();
       fd.append("action", action);
       fd.append("nama_perusahaan", perusahaan.trim());
+      fd.append("jenis_perusahaan", jenisPerusahaan.trim());
       fd.append("nama_pembimbing_mitra", pembimbing.trim());
       fd.append("posisi_divisi", posisi.trim());
       fd.append("periode_pelaksanaan", periode.trim());
@@ -248,9 +256,22 @@ export default function NilaiAkhirMhs() {
         <SectionTitle hint="Lengkapi informasi tempat pelaksanaan magang.">Informasi Mitra Magang</SectionTitle>
         <div className="grid gap-4 sm:grid-cols-2">
           <TextField required label="Nama Perusahaan / Instansi" value={perusahaan} onChange={setPerusahaan} readOnly={locked} placeholder="Contoh: PT Telkom Indonesia" />
+          {locked ? (
+            <TextField label="Jenis Perusahaan" value={jenisPerusahaan || "-"} readOnly />
+          ) : (
+            <SelectField
+              required
+              label="Jenis Perusahaan"
+              placeholder="Pilih jenis perusahaan"
+              options={jenisPerusahaanOptions}
+              value={jenisPerusahaan}
+              onChange={setJenisPerusahaan}
+              hint="Otomatis mengikuti data konversi magang Anda."
+            />
+          )}
           <TextField required label="Nama Pembimbing Mitra" value={pembimbing} onChange={setPembimbing} readOnly={locked} placeholder="Nama pembimbing lapangan" />
           <TextField required label="Posisi / Divisi" value={posisi} onChange={setPosisi} readOnly={locked} placeholder="Web Developer" />
-          <TextField required label="Periode Pelaksanaan Magang" value={periode} onChange={setPeriode} readOnly={locked} placeholder="Juli – September 2026" />
+          <TextField className="sm:col-span-2" required label="Periode Pelaksanaan Magang" value={periode} onChange={setPeriode} readOnly={locked} placeholder="Juli – September 2026" />
         </div>
 
         <SectionTitle hint="Masukkan nilai berdasarkan penilaian dari mitra.">Hasil Penilaian Magang</SectionTitle>

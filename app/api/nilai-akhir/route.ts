@@ -33,6 +33,7 @@ export async function POST(req: NextRequest) {
       const fd = await req.formData();
       const action = String(fd.get("action") ?? "submit") === "draft" ? "draft" : "submit";
       const nama_perusahaan = String(fd.get("nama_perusahaan") ?? "");
+      const jenis_perusahaan = String(fd.get("jenis_perusahaan") ?? "");
       const nama_pembimbing_mitra = String(fd.get("nama_pembimbing_mitra") ?? "");
       const posisi_divisi = String(fd.get("posisi_divisi") ?? "");
       const periode_pelaksanaan = String(fd.get("periode_pelaksanaan") ?? "");
@@ -55,6 +56,7 @@ export async function POST(req: NextRequest) {
 
       const data = await saveOrSubmitNilai(user, {
         nama_perusahaan,
+        jenis_perusahaan,
         nama_pembimbing_mitra,
         posisi_divisi,
         periode_pelaksanaan,
@@ -69,6 +71,7 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const data = await saveOrSubmitNilai(user, {
       nama_perusahaan: String(body.nama_perusahaan ?? ""),
+      jenis_perusahaan: String(body.jenis_perusahaan ?? ""),
       nama_pembimbing_mitra: String(body.nama_pembimbing_mitra ?? ""),
       posisi_divisi: String(body.posisi_divisi ?? ""),
       periode_pelaksanaan: String(body.periode_pelaksanaan ?? ""),

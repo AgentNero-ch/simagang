@@ -75,8 +75,8 @@ export function evaluateAcademicEligibility(data: {
       ok: terpakai < 2,
     },
     {
-      label: `Semester 5 atau di atasnya (saat ini semester ${semNum})`,
-      ok: semNum >= 5,
+      label: `Semester 5 sampai 7 (saat ini semester ${semNum})`,
+      ok: semNum >= 5 && semNum <= 7,
     },
   ];
   const terpenuhiCount = items.filter((i) => i.ok).length;

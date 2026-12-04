@@ -1,5 +1,5 @@
 import { query } from "../db/pool";
-import { fmtDateID } from "../config/constants";
+import { fmtDateID, isKelasTingkatEligible, KELAS_ERROR_MSG } from "../config/constants";
 import { AppError } from "../middleware/errors";
 import { SessionUser } from "../middleware/auth";
 import { suratCreateSchema, suratValidasiSchema } from "../validators/schemas";
@@ -41,6 +41,7 @@ function mapSuratRow(r: Record<string, unknown>) {
     subjek_penerima: String(r.subjek_penerima),
     perusahaan: String(r.nama_perusahaan),
     nama_perusahaan: String(r.nama_perusahaan),
+    jenis_perusahaan: r.jenis_perusahaan ? String(r.jenis_perusahaan) : "",
     alamat_perusahaan: String(r.alamat_perusahaan),
     durasi_magang: Number(r.durasi_magang),
     durasi: `${r.durasi_magang} bulan`,
@@ -63,7 +64,11 @@ function mapSuratRow(r: Record<string, unknown>) {
   };
 }
 
-export async function listSurat(user: SessionUser, statusFilter?: string) {
+export async function listSurat(
+  user: SessionUser,
+  statusFilter?: string,
+  jenisPerusahaanFilter?: string
+) {
   const params: unknown[] = [];
   const cond: string[] = [];
 
@@ -76,6 +81,10 @@ export async function listSurat(user: SessionUser, statusFilter?: string) {
     const normalized = statusFilter.toLowerCase().replace(/\s+/g, "_");
     params.push(normalized);
     cond.push(`ps.status = $${params.length}`);
+  }
+  if (jenisPerusahaanFilter && jenisPerusahaanFilter.toLowerCase() !== "semua") {
+    params.push(jenisPerusahaanFilter.trim());
+    cond.push(`LOWER(COALESCE(ps.jenis_perusahaan, '')) = LOWER($${params.length})`);
   }
 
   const where = cond.length > 0 ? `WHERE ${cond.join(" AND ")}` : "";
@@ -115,6 +124,9 @@ export async function createSurat(user: SessionUser, rawInput: unknown) {
   if (!user.id_mahasiswa) {
     throw new AppError(400, "Lengkapi identitas mahasiswa terlebih dahulu.");
   }
+  if (!isKelasTingkatEligible(user.kelas)) {
+    throw new AppError(403, KELAS_ERROR_MSG);
+  }
   const input = suratCreateSchema.parse(rawInput);
 
   // Cek kesempatan magang <= 2 (FR-03 / SRS wawancara)
@@ -136,8 +148,8 @@ export async function createSurat(user: SessionUser, rawInput: unknown) {
   const { rows } = await query<{ id_pengajuan_surat: number }>(
     `INSERT INTO pengajuan_surat
      (id_mahasiswa, id_periode, fakultas, program_studi, semester, tahun_akademik, alamat_rumah, no_handphone,
-      subjek_penerima, nama_perusahaan, alamat_perusahaan, durasi_magang, posisi_magang, email_mahasiswa, status)
-     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, 'menunggu')
+      subjek_penerima, nama_perusahaan, jenis_perusahaan, alamat_perusahaan, durasi_magang, posisi_magang, email_mahasiswa, status)
+     VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, 'menunggu')
      RETURNING id_pengajuan_surat`,
     [
       user.id_mahasiswa,
@@ -150,6 +162,7 @@ export async function createSurat(user: SessionUser, rawInput: unknown) {
       input.no_handphone,
       input.subjek_penerima,
       input.nama_perusahaan,
+      input.jenis_perusahaan,
       input.alamat_perusahaan,
       input.durasi_magang,
       input.posisi_magang,
@@ -165,6 +178,9 @@ export async function updateSuratByMahasiswa(
   id: number,
   rawInput: unknown
 ) {
+  if (!isKelasTingkatEligible(user.kelas)) {
+    throw new AppError(403, KELAS_ERROR_MSG);
+  }
   const existing = await getSuratById(user, id);
   if (
     existing.status_db !== "perlu_perbaikan" &&
@@ -180,10 +196,10 @@ export async function updateSuratByMahasiswa(
   await query(
     `UPDATE pengajuan_surat
      SET fakultas = $1, program_studi = $2, semester = $3, tahun_akademik = $4, alamat_rumah = $5, no_handphone = $6,
-         subjek_penerima = $7, nama_perusahaan = $8, alamat_perusahaan = $9, durasi_magang = $10,
-         posisi_magang = $11, email_mahasiswa = $12, status = 'menunggu', alasan_penolakan = NULL,
+         subjek_penerima = $7, nama_perusahaan = $8, jenis_perusahaan = $9, alamat_perusahaan = $10, durasi_magang = $11,
+         posisi_magang = $12, email_mahasiswa = $13, status = 'menunggu', alasan_penolakan = NULL,
          tgl_pengajuan = NOW(), tgl_diverifikasi = NULL
-     WHERE id_pengajuan_surat = $13`,
+     WHERE id_pengajuan_surat = $14`,
     [
       input.fakultas,
       input.program_studi,
@@ -193,6 +209,7 @@ export async function updateSuratByMahasiswa(
       input.no_handphone,
       input.subjek_penerima,
       input.nama_perusahaan,
+      input.jenis_perusahaan,
       input.alamat_perusahaan,
       input.durasi_magang,
       input.posisi_magang,

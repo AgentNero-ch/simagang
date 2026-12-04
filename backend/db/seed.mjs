@@ -558,10 +558,10 @@ async function main() {
     const s1 = await client.query(
       `INSERT INTO pengajuan_surat
        (id_mahasiswa, id_periode, fakultas, program_studi, semester, tahun_akademik, alamat_rumah, no_handphone,
-        subjek_penerima, nama_perusahaan, alamat_perusahaan, durasi_magang, posisi_magang, email_mahasiswa,
+        subjek_penerima, nama_perusahaan, jenis_perusahaan, alamat_perusahaan, durasi_magang, posisi_magang, email_mahasiswa,
         status, id_admin, tgl_pengajuan, tgl_diverifikasi, file_surat, nomor_surat, kode_barcode, tgl_terbit, tgl_email_terkirim)
        VALUES ($1, $2, 'Fakultas Ilmu Komputer dan Teknologi Informasi', 'Sistem Informasi', 7, 'PTA 2026/2027', 'Jl. Margonda Raya No. 12, Depok', '081234567801',
-        'Talent Acquisition', 'Traveloka', 'Jl. Prof. Dr. Satrio, Jakarta', 4, 'Product Analyst Intern', 'firyal.aqila@gmail.com',
+        'Talent Acquisition', 'Traveloka', 'Perusahaan Tbk', 'Jl. Prof. Dr. Satrio, Jakarta', 4, 'Product Analyst Intern', 'firyal.aqila@gmail.com',
         'disetujui', $3, '2026-10-23 09:00:00', '2026-10-23 11:00:00', $4, '001/SR-MAGANG/SI-FIKTI/UG/2026', NULL, '2026-10-23 11:05:00', '2026-10-23 11:06:00')
        RETURNING id_pengajuan_surat`,
       [mhsMap["firyal.aqila"].id_mahasiswa, idPeriode, idAdmin, surat1File.pathFile]
@@ -575,10 +575,10 @@ async function main() {
     const s2 = await client.query(
       `INSERT INTO pengajuan_surat
        (id_mahasiswa, id_periode, fakultas, program_studi, semester, tahun_akademik, alamat_rumah, no_handphone,
-        subjek_penerima, nama_perusahaan, alamat_perusahaan, durasi_magang, posisi_magang, email_mahasiswa,
+        subjek_penerima, nama_perusahaan, jenis_perusahaan, alamat_perusahaan, durasi_magang, posisi_magang, email_mahasiswa,
         status, id_admin, tgl_pengajuan, tgl_diverifikasi, file_surat, nomor_surat, kode_barcode, tgl_terbit, tgl_email_terkirim)
        VALUES ($1, $2, 'Fakultas Ilmu Komputer dan Teknologi Informasi', 'Sistem Informasi', 7, 'PTA 2026/2027', 'Jl. Kelapa Dua No. 8, Depok', '081234567802',
-        'HRD', 'Bank Mandiri', 'Jl. Jend. Gatot Subroto, Jakarta', 6, 'System Analyst Intern', 'rahma.daniati@gmail.com',
+        'HRD', 'Bank Mandiri', 'BUMN', 'Jl. Jend. Gatot Subroto, Jakarta', 6, 'System Analyst Intern', 'rahma.daniati@gmail.com',
         'disetujui', $3, '2026-10-12 09:30:00', '2026-10-12 13:00:00', $4, '002/SR-MAGANG/SI-FIKTI/UG/2026', NULL, '2026-10-12 13:05:00', '2026-10-12 13:06:00')
        RETURNING id_pengajuan_surat`,
       [mhsMap["rahma.daniati"].id_mahasiswa, idPeriode, idAdmin, surat2File.pathFile]
@@ -592,10 +592,10 @@ async function main() {
     await client.query(
       `INSERT INTO pengajuan_surat
        (id_mahasiswa, id_periode, fakultas, program_studi, semester, alamat_rumah, no_handphone,
-        subjek_penerima, nama_perusahaan, alamat_perusahaan, durasi_magang, posisi_magang, email_mahasiswa,
+        subjek_penerima, nama_perusahaan, jenis_perusahaan, alamat_perusahaan, durasi_magang, posisi_magang, email_mahasiswa,
         status, tgl_pengajuan)
        VALUES ($1, $2, 'Fakultas Ilmu Komputer dan Teknologi Informasi', 'Sistem Informasi', 7, 'Jl. Juanda No. 20, Depok', '081234567803',
-        'HRD Manager', 'PT Telkom Indonesia', 'Jl. Japati No. 1, Bandung', 3, 'Web Developer', 'nabila.nur@gmail.com',
+        'HRD Manager', 'PT Telkom Indonesia', 'BUMN', 'Jl. Japati No. 1, Bandung', 3, 'Web Developer', 'nabila.nur@gmail.com',
         'menunggu', '2026-10-08 10:00:00')`,
       [mhsMap["nabila.nur"].id_mahasiswa, idPeriode]
     );
@@ -603,10 +603,10 @@ async function main() {
     await client.query(
       `INSERT INTO pengajuan_surat
        (id_mahasiswa, id_periode, fakultas, program_studi, semester, alamat_rumah, no_handphone,
-        subjek_penerima, nama_perusahaan, alamat_perusahaan, durasi_magang, posisi_magang, email_mahasiswa,
+        subjek_penerima, nama_perusahaan, jenis_perusahaan, alamat_perusahaan, durasi_magang, posisi_magang, email_mahasiswa,
         status, tgl_pengajuan)
        VALUES ($1, $2, 'Fakultas Ilmu Komputer dan Teknologi Informasi', 'Sistem Informasi', 7, 'Jl. Sudirman No. 5, Jakarta', '081234567804',
-        'System Analyst', 'Bank BCA', 'Jl. Japati No. 1, Jakarta', 3, 'System Analyst Intern', 'syarah.syafitri@gmail.com',
+        'System Analyst', 'Bank BCA', 'Perusahaan Tbk', 'Jl. Japati No. 1, Jakarta', 3, 'System Analyst Intern', 'syarah.syafitri@gmail.com',
         'menunggu', '2026-10-02 10:00:00')`,
       [mhsMap["syarah.syafitri"].id_mahasiswa, idPeriode]
     );
@@ -615,17 +615,18 @@ async function main() {
     const insertKonversi = async (opts) => {
       const k = await client.query(
         `INSERT INTO pengajuan_konversi
-         (id_mahasiswa, id_periode, nama_mitra, website_mitra, kategori_sektor_bisnis, ukuran_organisasi,
+         (id_mahasiswa, id_periode, nama_mitra, jenis_perusahaan, website_mitra, kategori_sektor_bisnis, ukuran_organisasi,
           lokasi_kantor_pusat, lokasi_pelaksanaan_magang, nama_pic, email_pic, telepon_pic, jumlah_mahasiswa_diterima,
           nama_mentor, jabatan_mentor, bidang_keahlian_mentor, pengalaman_mentor, durasi_program, kewajiban_peserta,
           fasilitas, mitra_menggunakan_lms, gambaran_umum_program, posisi_magang, status, tgl_pengajuan,
           id_admin, tgl_keputusan, file_surat_konversi, tgl_terbit_surat)
-         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28)
+         VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,$17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,$29)
          RETURNING id_konversi`,
         [
           opts.id_mahasiswa,
           idPeriode,
           opts.nama_mitra,
+          opts.jenis_perusahaan ?? (opts.nama_mitra.includes("Telkom") ? "BUMN" : "Perusahaan Tbk"),
           opts.website ?? "https://www.perusahaan.co.id",
           opts.kategori ?? "Teknologi Informasi",
           "Besar (> 500)",
@@ -835,26 +836,26 @@ async function main() {
 
     // 11. Nilai Akhir (Rahma dibiarkan belum input agar demo form mahasiswa langsung bisa submit; Indri, Firyal, Nabila, Efan, Syarah sudah input)
     const nFiryal = await client.query(
-      `INSERT INTO nilai_akhir (id_konversi, nama_perusahaan, nama_pembimbing_mitra, posisi_divisi, periode_pelaksanaan, nilai_akhir, predikat, catatan_evaluasi, status, tgl_pengajuan)
-       VALUES ($1, 'PT Telkom Indonesia', 'Rina Kusuma', 'Backend Developer Intern', 'Juli - September 2026', 88.00, 'A', 'Mahasiswa menunjukkan kinerja sangat baik, disiplin, dan mampu bekerja sama dengan tim.', 'menunggu_verifikasi', '2026-10-10 10:00:00')
+      `INSERT INTO nilai_akhir (id_konversi, nama_perusahaan, jenis_perusahaan, nama_pembimbing_mitra, posisi_divisi, periode_pelaksanaan, nilai_akhir, predikat, catatan_evaluasi, status, tgl_pengajuan)
+       VALUES ($1, 'PT Telkom Indonesia', 'BUMN', 'Rina Kusuma', 'Backend Developer Intern', 'Juli - September 2026', 88.00, 'A', 'Mahasiswa menunjukkan kinerja sangat baik, disiplin, dan mampu bekerja sama dengan tim.', 'menunggu_verifikasi', '2026-10-10 10:00:00')
        RETURNING id_nilai_akhir`,
       [kFiryal]
     );
     const nNabila = await client.query(
-      `INSERT INTO nilai_akhir (id_konversi, nama_perusahaan, nama_pembimbing_mitra, posisi_divisi, periode_pelaksanaan, nilai_akhir, predikat, catatan_evaluasi, catatan_admin, status, tgl_pengajuan, id_admin, tgl_publikasi)
-       VALUES ($1, 'Bank BCA', 'Arif Budiman', 'System Analyst Intern', 'Juli - September 2026', 95.00, 'A', 'Sangat baik dalam analisis sistem dan dokumentasi.', 'Nilai sudah sesuai dengan dokumen pendukung yang dilampirkan.', 'dipublikasikan', '2026-10-10 10:00:00', $2, '2026-10-11')
+      `INSERT INTO nilai_akhir (id_konversi, nama_perusahaan, jenis_perusahaan, nama_pembimbing_mitra, posisi_divisi, periode_pelaksanaan, nilai_akhir, predikat, catatan_evaluasi, catatan_admin, status, tgl_pengajuan, id_admin, tgl_publikasi)
+       VALUES ($1, 'Bank BCA', 'Perusahaan Tbk', 'Arif Budiman', 'System Analyst Intern', 'Juli - September 2026', 95.00, 'A', 'Sangat baik dalam analisis sistem dan dokumentasi.', 'Nilai sudah sesuai dengan dokumen pendukung yang dilampirkan.', 'dipublikasikan', '2026-10-10 10:00:00', $2, '2026-10-11')
        RETURNING id_nilai_akhir`,
       [kNabila, idAdmin]
     );
     const nEfan = await client.query(
-      `INSERT INTO nilai_akhir (id_konversi, nama_perusahaan, nama_pembimbing_mitra, posisi_divisi, periode_pelaksanaan, nilai_akhir, predikat, catatan_evaluasi, status, tgl_pengajuan)
-       VALUES ($1, 'Traveloka', 'Dimas Pratama', 'Data Engineer Intern', 'Juli - September 2026', 81.00, 'B', 'Mampu membangun pipeline data dengan baik.', 'menunggu_verifikasi', '2026-10-10 10:00:00')
+      `INSERT INTO nilai_akhir (id_konversi, nama_perusahaan, jenis_perusahaan, nama_pembimbing_mitra, posisi_divisi, periode_pelaksanaan, nilai_akhir, predikat, catatan_evaluasi, status, tgl_pengajuan)
+       VALUES ($1, 'Traveloka', 'Perusahaan Tbk', 'Dimas Pratama', 'Data Engineer Intern', 'Juli - September 2026', 81.00, 'B', 'Mampu membangun pipeline data dengan baik.', 'menunggu_verifikasi', '2026-10-10 10:00:00')
        RETURNING id_nilai_akhir`,
       [kEfan]
     );
     const nSyarah = await client.query(
-      `INSERT INTO nilai_akhir (id_konversi, nama_perusahaan, nama_pembimbing_mitra, posisi_divisi, periode_pelaksanaan, nilai_akhir, predikat, catatan_evaluasi, status, tgl_pengajuan)
-       VALUES ($1, 'Traveloka', 'Sinta Dewi', 'Web Developer', 'Juli - September 2026', 86.00, 'A', 'Konsisten menyelesaikan modul frontend tepat waktu.', 'menunggu_verifikasi', '2026-10-10 10:00:00')
+      `INSERT INTO nilai_akhir (id_konversi, nama_perusahaan, jenis_perusahaan, nama_pembimbing_mitra, posisi_divisi, periode_pelaksanaan, nilai_akhir, predikat, catatan_evaluasi, status, tgl_pengajuan)
+       VALUES ($1, 'Traveloka', 'Perusahaan Tbk', 'Sinta Dewi', 'Web Developer', 'Juli - September 2026', 86.00, 'A', 'Konsisten menyelesaikan modul frontend tepat waktu.', 'menunggu_verifikasi', '2026-10-10 10:00:00')
        RETURNING id_nilai_akhir`,
       [kSyarah]
     );

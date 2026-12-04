@@ -82,8 +82,8 @@ export function Grid({ head, children, min = 720 }: { head: string[]; children: 
     </div>
   );
 }
-export const Td = ({ children, className = "" }: { children: ReactNode; className?: string }) => (
-  <td className={`border-b border-r border-[#E4EAF1] px-5 py-4 align-middle last:border-r-0 ${className}`}>{children}</td>
+export const Td = ({ children, className = "", colSpan }: { children: ReactNode; className?: string; colSpan?: number }) => (
+  <td colSpan={colSpan} className={`border-b border-r border-[#E4EAF1] px-5 py-4 align-middle last:border-r-0 ${className}`}>{children}</td>
 );
 
 export function Person({ nama, npm, extra }: { nama: string; npm: string; extra?: ReactNode }) {

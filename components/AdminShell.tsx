@@ -157,7 +157,7 @@ export function AdminShell({ role, children }: { role: Role; children: ReactNode
             title={`SiMagang · ${c.roleLabel}`}
             className="flex min-w-0 items-center gap-3 transition hover:opacity-95"
           >
-            <GunadarmaEmblem onDark size={38} className="h-9 w-9 rounded-xl p-1" />
+            <GunadarmaEmblem size={38} className="h-9 w-9" />
             {!isCompact && (
               <div className="min-w-0">
                 <p className="font-editorial truncate text-base font-semibold leading-tight text-white">SiMagang.</p>
@@ -275,7 +275,7 @@ export function AdminShell({ role, children }: { role: Role; children: ReactNode
 
       <header className="shell-dark sticky top-0 z-30 flex h-14 items-center justify-between bg-[#263B5B] px-4 text-white lg:hidden">
         <div className="flex items-center gap-2.5">
-          <GunadarmaEmblem onDark size={32} className="h-8 w-8 rounded-lg p-[3px]" />
+          <GunadarmaEmblem size={32} className="h-8 w-8" />
           <span className="font-editorial text-base font-semibold text-white">SiMagang.</span>
         </div>
         <button

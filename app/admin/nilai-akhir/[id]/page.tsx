@@ -18,6 +18,7 @@ type NilaiDetail = {
   npm: string;
   dosen: string;
   nama_perusahaan: string;
+  jenis_perusahaan?: string;
   nama_pembimbing_mitra: string;
   posisi_divisi: string;
   periode_pelaksanaan: string;
@@ -149,7 +150,8 @@ export default function DetailNilaiAkhir() {
             Informasi Mitra Magang
           </h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field className="sm:col-span-2" label="Nama Perusahaan / Instansi" value={base.nama_perusahaan} readOnly />
+            <Field label="Nama Perusahaan / Instansi" value={base.nama_perusahaan} readOnly />
+            <Field label="Jenis Perusahaan" value={base.jenis_perusahaan || "-"} readOnly />
             <Field label="Nama Pembimbing Mitra" value={base.nama_pembimbing_mitra} readOnly />
             <Field label="Posisi / Divisi" value={base.posisi_divisi} readOnly />
             <Field className="sm:col-span-2" label="Periode Pelaksanaan Magang" value={base.periode_pelaksanaan} readOnly />
